@@ -7,7 +7,7 @@ Inköpslistor för familjen. Spring Boot + Thymeleaf + MySQL.
 Färdiga images (arm64 och amd64) publiceras på `ghcr.io/erydberg/handla2`.
 
 ```sh
-cp .env.example .env    # byt lösenord och sätt HANDLA_REMEMBER_ME_KEY
+cp .env.example .env    # fyll i lösenord och nyckel, se kommentarerna i filen
 docker compose up -d
 ```
 
