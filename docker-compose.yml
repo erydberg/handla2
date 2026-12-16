@@ -1,30 +1,33 @@
+# Kör handla2 fristående: cp .env.example .env, ändra värdena, docker compose up -d
 services:
   handla2-mysql:
     image: mysql:8.4
     container_name: handla2-mysql
     hostname: handla2-mysql
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: handla
-      MYSQL_USER: myapp-user
-      MYSQL_PASSWORD: password
+      # används bara första gången databasvolymen skapas
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?sätt MYSQL_ROOT_PASSWORD i .env}
+      MYSQL_DATABASE: ${DATABASE_NAME:-handla}
+      MYSQL_USER: ${DATABASE_USER:?sätt DATABASE_USER i .env}
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD:?sätt DATABASE_PASSWORD i .env}
       TZ: UTC
     networks:
       - handla
     volumes:
-            #      - ./db/data:/var/lib/mysql   # persist data locally
-      - handla2-mysql-data:/var/lib/mysql   # named volume instead of ./db/data
+      - handla2-mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      # $$ så att variabeln läses inne i containern och inte av compose
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 20s
 
   handla2-app:
-    image: ghcr.io/erydberg/handla2:3.3.1
+    image: ghcr.io/erydberg/handla2:3.3.2
     container_name: handla2-app
-    restart: on-failure
+    restart: unless-stopped
     depends_on:
       handla2-mysql:
         condition: service_healthy
@@ -32,13 +35,13 @@ services:
       - "8100:8080"
     environment:
       DATABASE_HOST: handla2-mysql
-      DATABASE_USER: myapp-user
-      DATABASE_PASSWORD: password
-      DATABASE_NAME: handla
       DATABASE_PORT: 3306
+      DATABASE_NAME: ${DATABASE_NAME:-handla}
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       TZ: UTC
       SPRING_PROFILES_ACTIVE: prod
-      # fast hemlig nyckel så att "kom ihåg mig" överlever omstarter, sätts t.ex. i en .env-fil
+      # fast hemlig nyckel så att "kom ihåg mig" överlever omstarter
       HANDLA_REMEMBER_ME_KEY: ${HANDLA_REMEMBER_ME_KEY:-}
     networks:
       - handla

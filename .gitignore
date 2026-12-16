@@ -31,3 +31,6 @@ build/
 .vscode/
 
 /db/data/*
+
+### Lokala hemligheter ###
+.env
